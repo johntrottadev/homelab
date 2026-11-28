@@ -802,6 +802,23 @@ spec:
       labels:
         component: network
         severity: warning
+    # 2026-11-26: a corrupt CrowdSec LAPI DB made the bouncer 403 every host for ~2 h,
+    # and nothing alerted. Most ingress probes failing at once is a shared-layer failure,
+    # not one app down.
+    - alert: IngressMostlyFailing
+      annotations:
+        description: '{{ $value | humanizePercentage }} of *.__BASE-DOMAIN__ ingress probes
+          are failing. Several hosts down at once points at the shared path, not one app:
+          check the CrowdSec bouncer/LAPI (cscli bouncers list; LAPI logs for
+          "malformed"), Authentik forward-auth, Traefik, and the LB VIP __LAN-IP__.'
+        summary: Most *.__BASE-DOMAIN__ hosts are failing through Traefik
+      expr: |
+        (count by () (probe_success{target_kind="ingress"} == 0)
+          / count by () (probe_success{target_kind="ingress"})) >= 0.6
+      for: 5m
+      labels:
+        component: ingress
+        severity: critical
   - interval: 1m
     name: homelab.k8s.rules
     rules:

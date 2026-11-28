@@ -737,6 +737,31 @@ spec:
             target_label: instance
           - target_label: __address__
             replacement: blackbox-exporter:9115
+        # blackbox-ingress (2026-11-26): real *.__BASE-DOMAIN__ URLs through Traefik and its
+        # full middleware chain (CrowdSec bouncer + Authentik forward-auth). Redirects are
+        # followed, so an Authentik login page counts as up; a 403/5xx on the first hop fails.
+        # Nothing probed ingress before, so a bouncer failing closed 403'd every host unseen.
+        # Alert: IngressMostlyFailing.
+        - job_name: blackbox-ingress
+          metrics_path: /probe
+          params:
+            module: [http_2xx]
+          static_configs:
+          - targets:
+            - https://uptime.__BASE-DOMAIN__/
+            - https://vault.__BASE-DOMAIN__/
+            - https://grafana.__BASE-DOMAIN__/
+            - https://torrents.__BASE-DOMAIN__/
+            - https://authentik.__BASE-DOMAIN__/
+            labels:
+              target_kind: ingress
+          relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__param_target]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter:9115
         # blackbox-lan: the static instance: nas2 label must win, so the
         # usual __param_target -> instance relabel step is intentionally
         # omitted for this job.

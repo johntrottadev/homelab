@@ -16,7 +16,16 @@ spec:
   plugin:
     crowdsec-bouncer:
       enabled: "true"
-      crowdsecMode: live
+      # stream, not live (2026-11-26). In live mode every request queries the LAPI and ANY
+      # query error is treated as a ban (bouncer.go handleNoStreamCache), so a corrupt LAPI
+      # SQLite DB 403'd every *.__BASE-DOMAIN__ host after the 2026-11-24 power loss. Stream mode
+      # keeps a local copy of decisions, refreshed every updateIntervalSeconds; with
+      # updateMaxFailure: -1 a failing LAPI never flips the bouncer into block-all, and it
+      # keeps enforcing the last good list. Tradeoff: a new ban takes up to 60 s to apply.
+      # IngressMostlyFailing (homelab-alerts.yaml) pages if ingress breaks for any reason.
+      crowdsecMode: stream
+      updateIntervalSeconds: 60
+      updateMaxFailure: -1
       crowdsecLapiScheme: http
       crowdsecLapiHost: crowdsec-service.crowdsec.svc.cluster.local:8080
       # key file comes from the mounted Secret; never inline the value here

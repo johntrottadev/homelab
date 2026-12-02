@@ -34,7 +34,7 @@ spec:
         - name: beer-tracker
           # Private GHCR package (imagePullSecrets: ghcr-pull). Pin tag AND digest after the first CI push,
           # e.g. ghcr.io/johntrottadev/beer-tracker:sha-abc1234@sha256:...
-          image: ghcr.io/johntrottadev/beer-tracker:sha-441912c@sha256:4c96791a3227d8df569e1482693ea4def825a0b824bc1315965f78e1bbc52f4a
+          image: ghcr.io/johntrottadev/beer-tracker:sha-a2a9104@sha256:d472881e5444c00d16706c55d662bacd2f15d418feb5422f72ba002346b75381
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT

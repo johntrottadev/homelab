@@ -34,7 +34,7 @@ spec:
         - name: beer-tracker
           # Private GHCR package (imagePullSecrets: ghcr-pull). Pin tag AND digest after the first CI push,
           # e.g. ghcr.io/johntrottadev/beer-tracker:sha-abc1234@sha256:...
-          image: ghcr.io/johntrottadev/beer-tracker:sha-a48ecb8@sha256:ac558cfce08112a3dbc89cacfb79e7f710fa9ec9193b8dfec697c2b940f5b256
+          image: ghcr.io/johntrottadev/beer-tracker:sha-441912c@sha256:4c96791a3227d8df569e1482693ea4def825a0b824bc1315965f78e1bbc52f4a
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
@@ -50,6 +50,10 @@ spec:
             # Burner IG session cookie; missing key => "instagram disabled". Block signals halt IG until `troon ig-reset`.
             - name: INSTAGRAM_SESSIONID_FILE
               value: /var/run/secrets/beer-tracker/instagram-sessionid
+            # Troon staging-host pointer: Square receipt link that redirects to the current
+            # *.square.site host; resolved at startup, daily, and on staging 404. Never logged.
+            - name: TROON_RECEIPT_URL_FILE
+              value: /var/run/secrets/beer-tracker/troon-receipt-url
             # Gmail collector (read-only). Either file missing => "gmail disabled", sources skipped.
             - name: GMAIL_OAUTH_CLIENT_FILE
               value: /var/run/secrets/beer-tracker/gmail-oauth-client

@@ -94,11 +94,15 @@ spec:
           - alertname = KubePodCrashLooping
           target_matchers:
           - alertname =~ "KubePodNotReady|KubeDeploymentReplicasMismatch"
-        # A down node makes every DaemonSet report not-ready / misscheduled.
+        # A down node makes every DaemonSet report not-ready / misscheduled,
+        # and its pods raise one KubePodNotReady group per namespace (~20 on
+        # 2026-12-23, which also hit Discord's rate limit). Cluster-wide, so a
+        # pod failing on another node is hidden until the node recovers; the
+        # node alert itself still pages.
         - source_matchers:
           - alertname =~ "K3sNodeNotReady|KubeNodeNotReady|KubeNodeUnreachable"
           target_matchers:
-          - alertname =~ "KubeDaemonSet.*|DaemonSetPodsNotReady"
+          - alertname =~ "KubeDaemonSet.*|DaemonSetPodsNotReady|KubePodNotReady"
         - equal:
           - namespace
           - alertname

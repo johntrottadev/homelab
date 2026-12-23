@@ -79,6 +79,26 @@ spec:
         global:
           resolve_timeout: 5m
         inhibit_rules:
+        # 2026-12-23 noise cut. The severity rule below needs the same alertname,
+        # so warning/critical pairs with different names both posted.
+        - equal:
+          - vm_id
+          source_matchers:
+          - alertname = PBSVMBackupStaleCritical
+          target_matchers:
+          - alertname = PBSVMBackupStale
+        # One crash-looping pod also raised NotReady and ReplicasMismatch.
+        - equal:
+          - namespace
+          source_matchers:
+          - alertname = KubePodCrashLooping
+          target_matchers:
+          - alertname =~ "KubePodNotReady|KubeDeploymentReplicasMismatch"
+        # A down node makes every DaemonSet report not-ready / misscheduled.
+        - source_matchers:
+          - alertname =~ "K3sNodeNotReady|KubeNodeNotReady|KubeNodeUnreachable"
+          target_matchers:
+          - alertname =~ "KubeDaemonSet.*|DaemonSetPodsNotReady"
         - equal:
           - namespace
           - alertname
@@ -200,6 +220,9 @@ spec:
       # maintenance jobs; those are covered by VeleroRepoMaintenanceFailing.
       disabled:
         KubeJobFailed: true
+        # Covered by homelab DaemonSetPodsNotReady (number_ready), which also
+        # catches pods left Unknown after a node reboot; the pair double-posted.
+        KubeDaemonSetRolloutStuck: true
       rules:
         alertmanager: true
         configReloaders: true

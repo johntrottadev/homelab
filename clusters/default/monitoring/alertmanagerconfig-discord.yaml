@@ -25,7 +25,10 @@ spec:
     groupBy: [namespace, alertname]
     groupWait: 30s
     groupInterval: 5m
-    repeatInterval: 4h
+    # 24h, was 4h (2026-12-23): a still-firing warning re-posted 6x/day and
+    # made up about half of the channel's ~65 posts/day. New alerts and
+    # resolves still post at once; pages (Pushover) keep their own 6h repeat.
+    repeatInterval: 24h
     # Everything except info and none (2026-11-12). Was =~ "critical|warning",
     # which dropped alerts with no severity label on the floor once the root
     # route stopped defaulting to Pushover. A missing label reads as "", which
@@ -45,6 +48,16 @@ spec:
             value: TargetDown
           - name: service
             value: macos-workstation
+        receiver: blackhole
+      # Proxmox hosts run load > 2x cores during nightly backup/verify windows
+      # by design; on them NodeSystemSaturation only flapped (26 posts in 2
+      # weeks, 2026-12). Still applies to the k3s nodes.
+      - matchers:
+          - name: alertname
+            value: NodeSystemSaturation
+          - name: instance
+            matchType: "=~"
+            value: "pve[0-9]+"
         receiver: blackhole
   receivers:
     - name: blackhole

@@ -302,7 +302,10 @@ spec:
           is blind.
         runbook_url: https://github.com/johntrottadev/homelab/blob/main/monitoring/RUNBOOKS.md#pbsexporterdown
         summary: backup-host-exporter scrape failing
-      expr: up{job="backup-host-exporter"} == 0
+      # avg_over_time, not `up == 0`: a CrashLooping exporter answers a few
+      # scrapes between restarts, which reset `for:` forever (PBS API hung
+      # 2026-12-21 and this never left pending for 2 days).
+      expr: avg_over_time(up{job="backup-host-exporter"}[15m]) < 0.5
       for: 10m
       labels:
         component: backup-host
@@ -1177,8 +1180,11 @@ spec:
           or drops the bus.
         summary: 'USB enclosure drive hot: {{ $labels.host }}/{{ $labels.device }} at
           {{ $value }}C'
-      expr: usb_enclosure_drive_temp_celsius > 55
+      # 57C + keep_firing_for (2026-12-23): at > 55 the drives sat at 55-57C and
+      # fired/resolved 54 times in 2 weeks. Critical at 60C is unchanged.
+      expr: usb_enclosure_drive_temp_celsius > 57
       for: 15m
+      keep_firing_for: 1h
       labels:
         component: storage
         severity: warning

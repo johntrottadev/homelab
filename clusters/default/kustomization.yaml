@@ -283,8 +283,9 @@ resources:
   - monitoring/alertmanagerconfig-discord.yaml
   # 2026-11-12 — Watchdog -> healthchecks.io dead man's switch. Needs Secret
   # alertmanager-healthchecks (key `url`); until it exists the operator skips this
-  # AlertmanagerConfig. Add `- monitoring/secret-alertmanager-healthchecks.enc.yaml`
-  # above this line once the encrypted file is committed.
+  # AlertmanagerConfig. Encrypted file committed 2026-11-13 (b244f56); wired in
+  # 2026-12-23 after the operator had rejected the config since 12-05.
+  - monitoring/secret-alertmanager-healthchecks.enc.yaml
   - monitoring/alertmanagerconfig-healthchecks.yaml
   # 2026-11-12 — Flux notification-controller: reconcile errors -> Discord, and
   # GitRepository signature-verification failure -> Alertmanager -> Pushover.

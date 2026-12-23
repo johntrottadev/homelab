@@ -353,7 +353,9 @@ spec:
         # and-alert-noise.md); archive has since been rebuilt and 2tb no longer
         # exists. With it gone, the only series over 36h on 2026-09-13 was a
         # real failure: k3s-wkr-2 (114) stuck on backup-host since 2026-09-07.
-        (time() - pbs_snapshot_vm_last_timestamp > 36*3600)
+        # vm_id 106 (PBS itself) is excluded from the nightly job since 2026-12-23:
+        # backing PBS up into PBS deadlocked the guest (12-21..12-23).
+        (time() - pbs_snapshot_vm_last_timestamp{vm_id!="106"} > 36*3600)
           and on(vm_id) (
             label_replace(pve_up{id=~"qemu/.*|lxc/.*"} == 1, "vm_id", "$2", "id", "(qemu|lxc)/(.+)")
           )
@@ -372,7 +374,7 @@ spec:
         runbook_url: https://github.com/johntrottadev/homelab/blob/main/monitoring/RUNBOOKS.md#pbsvmbackupstale
         summary: 'PBS backup missed 2 cycles: VM {{ $labels.vm_id }} ({{ $labels.vm_name }})'
       expr: |
-        (time() - pbs_snapshot_vm_last_timestamp > 48*3600)
+        (time() - pbs_snapshot_vm_last_timestamp{vm_id!="106"} > 48*3600)
           and on(vm_id) (
             label_replace(pve_up{id=~"qemu/.*|lxc/.*"} == 1, "vm_id", "$2", "id", "(qemu|lxc)/(.+)")
           )

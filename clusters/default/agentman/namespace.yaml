@@ -1,0 +1,12 @@
+# agentman (2026-12-28) - hub for Claude Code sessions: activity, plan usage, tokens.
+# Source: github.com/johntrottadev/agentman. ADR: AI-Backbone decisions/2026-12-28-agentman-hub.md
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agentman
+  labels:
+    # PSA baseline enforced (no Kyverno dependency); restricted at audit/warn.
+    # The pod already meets restricted.
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

@@ -161,6 +161,16 @@ resources:
   - beer-tracker/service.yaml
   - beer-tracker/ingressroute.yaml
 
+  # agentman (2026-12-28) - Claude Code agent hub, host agentman.__BASE-DOMAIN__ (LAN/Tailscale).
+  # Source: github.com/johntrottadev/agentman (private GHCR image, ghcr-pull secret).
+  - agentman/namespace.yaml
+  - agentman/secret-ghcr-pull.enc.yaml       # read:packages PAT (classic), same as beer-tracker
+  - agentman/secret-agentman.enc.yaml        # ingest-token (bearer for /ingest/*)
+  - agentman/pvc.yaml
+  - agentman/deployment.yaml
+  - agentman/service.yaml
+  - agentman/ingressroute.yaml
+
   # homarr removed 2026-07-12 — consolidated dashboards onto Dashy (two dashboards).
   # Namespace "homarr" + leftover sh.helm.release.v1.homarr.* secrets pruned by Flux;
   # manifests deleted from clusters/default/homarr/.
@@ -621,6 +631,7 @@ resources:
   - network-policies/guacamole.yaml       # scaled to 0; policy lands ahead of any future restart
   - network-policies/netalert.yaml        # its collector is hostNetwork, so policy is a no-op for that pod
   - network-policies/beer-tracker.yaml
+  - network-policies/agentman.yaml
   # Additive fix (2026-09-04): the Longhorn chart's own longhorn-manager policy
   # has no namespaceSelector, so Prometheus has NEVER been able to scrape :9500.
   # up{job="longhorn-backend"} was 0 across all instances for the full retention

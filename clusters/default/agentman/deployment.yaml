@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentman
+  namespace: agentman
+  labels:
+    app: agentman
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: agentman
+  template:
+    metadata:
+      labels:
+        app: agentman
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agentman
+          image: ghcr.io/johntrottadev/agentman:sha-807bf8a@sha256:9efb2b8a2ba5c0ac1fc578811bff7f1f3575eeb2c6201abd3e56105efb12c850
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: AGENTMAN_HOST
+              value: 0.0.0.0
+            - name: AGENTMAN_PORT
+              value: "7420"
+            - name: AGENTMAN_DB_PATH
+              value: /data/agentman.db
+            - name: AGENTMAN_SQLITE_JOURNAL_MODE
+              value: DELETE   # NFS-backed PVC; see pvc.yaml
+            # The UI trusts this header only because the NetworkPolicy admits
+            # nothing but Traefik, and Traefik's forwardAuth overwrites it.
+            - name: AGENTMAN_AUTH_HEADER
+              value: X-authentik-username
+            - name: AGENTMAN_ALLOWED_LOGINS
+              value: akadmin
+            - name: AGENTMAN_INGEST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: agentman
+                  key: ingest-token
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 7420
+              protocol: TCP
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 2
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: agentman-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

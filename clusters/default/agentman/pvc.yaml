@@ -1,0 +1,15 @@
+# SQLite volume on the DB-tier NFS class (backup coverage convention).
+# NFS cannot do WAL, so the Deployment sets AGENTMAN_SQLITE_JOURNAL_MODE=DELETE
+# and runs 1 replica with strategy Recreate (single writer).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agentman-data
+  namespace: agentman
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: storage-dbs

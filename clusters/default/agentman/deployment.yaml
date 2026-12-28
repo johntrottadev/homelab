@@ -47,7 +47,7 @@ spec:
             - name: AGENTMAN_AUTH_HEADER
               value: X-authentik-username
             - name: AGENTMAN_ALLOWED_LOGINS
-              value: akadmin
+              value: __NAS-USER__
             - name: AGENTMAN_INGEST_TOKEN
               valueFrom:
                 secretKeyRef:

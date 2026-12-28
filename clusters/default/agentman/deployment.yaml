@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: agentman
-          image: ghcr.io/johntrottadev/agentman:sha-b154287@sha256:0f5bccf3b06321b669444707fb3cc71c2f4847b9d92a77bc25c86942a77419f7
+          image: ghcr.io/johntrottadev/agentman:sha-97860ae@sha256:4df7b3068c2c4ef0ce686e2c532c889edc166ee07476f24bceaa52518a6097e4
           imagePullPolicy: IfNotPresent
           env:
             - name: AGENTMAN_HOST

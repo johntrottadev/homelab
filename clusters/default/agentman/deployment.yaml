@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: agentman
-          image: ghcr.io/johntrottadev/agentman:sha-807bf8a@sha256:9efb2b8a2ba5c0ac1fc578811bff7f1f3575eeb2c6201abd3e56105efb12c850
+          image: ghcr.io/johntrottadev/agentman:sha-64a07a4@sha256:e859a8536fbaad3c0b8a773d69a4758535e2bbc1953134e4bd4dfdbade4ae0f4
           imagePullPolicy: IfNotPresent
           env:
             - name: AGENTMAN_HOST
@@ -53,6 +53,13 @@ spec:
                 secretKeyRef:
                   name: agentman
                   key: ingest-token
+            # Phase 2 approvals: links in Pushover pushes, and the CSRF origin.
+            - name: AGENTMAN_PUBLIC_URL
+              value: https://agentman.${BASE_DOMAIN}
+            - name: AGENTMAN_PUSHOVER_TOKEN_FILE
+              value: /var/run/secrets/agentman/pushover-token
+            - name: AGENTMAN_PUSHOVER_USER_FILE
+              value: /var/run/secrets/agentman/pushover-user
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -68,6 +75,9 @@ spec:
               mountPath: /data
             - name: tmp
               mountPath: /tmp
+            - name: secrets
+              mountPath: /var/run/secrets/agentman
+              readOnly: true
           resources:
             requests:
               cpu: 20m
@@ -96,3 +106,12 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
+        - name: secrets
+          secret:
+            secretName: agentman
+            defaultMode: 0400
+            items:
+              - key: pushover-token
+                path: pushover-token
+              - key: pushover-user
+                path: pushover-user

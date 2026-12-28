@@ -1,7 +1,8 @@
 # Ingress segmentation for `agentman`. Tighter than beer-tracker: only Traefik
 # and the node range (kubelet probes) may connect. Monitoring and uptime-kuma are
 # deliberately excluded: the UI trusts X-authentik-username, so any other pod
-# that could reach it directly could forge that header.
+# that could reach it directly could forge that header. The one exception is
+# the Prometheus pods, admitted only to the metrics-only port 9420 (below).
 # Standard: AI-Backbone/standards/security/network-segmentation-standard.md
 ---
 apiVersion: networking.k8s.io/v1
@@ -31,3 +32,32 @@ spec:
               app.kubernetes.io/name: traefik
         - ipBlock:
             cidr: __LAN-IP__/29
+---
+# Phase 3 (2026-12-28): Prometheus scrapes the metrics-only listener
+# (AGENTMAN_METRICS_PORT=9420). That listener serves GET /metrics and nothing
+# else (no UI, no ingest), so admitting the Prometheus pods, and only them, to
+# port 9420 cannot be used to forge X-authentik-username. Port 7420 stays
+# Traefik/node-only. Pod selector pins the operator-managed Prometheus pods;
+# never widen this to the whole monitoring namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-metrics
+  namespace: agentman
+spec:
+  podSelector:
+    matchLabels:
+      app: agentman
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              operator.prometheus.io/name: prometheus-prometheus
+      ports:
+        - protocol: TCP
+          port: 9420

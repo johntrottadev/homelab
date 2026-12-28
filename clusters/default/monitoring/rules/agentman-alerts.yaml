@@ -1,0 +1,104 @@
+# agentman alerts (phase 3, 2026-12-28). Claude Code plan usage, approvals, and
+# the hub's own scrape. Metrics come from agentman's metrics-only listener,
+# scraped by clusters/default/agentman/servicemonitor.yaml (job="agentman").
+#
+# Routing (kube-prometheus-stack + alertmanagerconfig-discord.yaml):
+#   warning  -> Discord only
+#   critical -> Pushover page + Discord
+#   info     -> neither (Alertmanager/Grafana only) - used for the stale snapshot
+#
+# Plan-usage gauges keep their last value when no new snapshot arrives (app-only
+# sessions don't run the status line). Usage alerts therefore require a fresh
+# snapshot, so a stale value can't keep a 5-hour alert firing after the window
+# has reset; AgentmanUsageSnapshotStale covers the stale case instead.
+#
+# `release: prometheus` is the kube-prometheus-stack ruleSelector match.
+# ADR: AI-Backbone decisions/2026-12-28-agentman-hub.md
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    app: kube-prometheus-stack
+    release: prometheus
+  name: agentman-alerts
+  namespace: monitoring
+spec:
+  groups:
+  - interval: 1m
+    name: agentman.rules
+    rules:
+    - alert: AgentmanFiveHourUsageHigh
+      annotations:
+        description: Claude Code 5-hour plan window is at {{ $value | printf "%.0f" }}%
+          (threshold 80%). Pause or defer loops, scheduled tasks and side sessions.
+        summary: Claude 5-hour usage at {{ $value | printf "%.0f" }}%
+      expr: |
+        agentman_plan_usage_percent{window="five_hour"} >= 80
+        and on() agentman_usage_snapshot_age_seconds < 3600
+      for: 2m
+      labels:
+        component: agentman
+        severity: warning
+    - alert: AgentmanWeeklyUsageHigh
+      annotations:
+        description: Claude Code weekly plan window is at {{ $value | printf "%.0f" }}%
+          (threshold 70%). Budget gate applies to new loops and side sessions.
+        summary: Claude weekly usage at {{ $value | printf "%.0f" }}%
+      expr: |
+        agentman_plan_usage_percent{window="weekly"} >= 70
+        and on() agentman_usage_snapshot_age_seconds < 6 * 3600
+      for: 5m
+      labels:
+        component: agentman
+        severity: warning
+    - alert: AgentmanWeeklyUsageCritical
+      annotations:
+        description: Claude Code weekly plan window is at {{ $value | printf "%.0f" }}%
+          (threshold 90%). Remaining weekly capacity is nearly gone.
+        summary: Claude weekly usage critical at {{ $value | printf "%.0f" }}%
+      expr: |
+        agentman_plan_usage_percent{window="weekly"} >= 90
+        and on() agentman_usage_snapshot_age_seconds < 6 * 3600
+      for: 5m
+      labels:
+        component: agentman
+        severity: critical
+    # The approval TTL is 540 s, so a request still pending after 5 minutes is
+    # close to expiring (and expiry denies the action). The Pushover approval
+    # push is the primary signal; this is the Discord backstop.
+    - alert: AgentmanApprovalPending
+      annotations:
+        description: '{{ $value }} agentman approval(s) pending for 5m+. Unanswered
+          approvals expire after 9 minutes and the gated action is denied.'
+        summary: agentman approval waiting for a decision
+      expr: agentman_approvals_pending > 0
+      for: 5m
+      labels:
+        component: agentman
+        severity: warning
+    # Covers a failing scrape and a vanished target (ServiceMonitor or Service
+    # gone, pod never scheduled): `up` disappears rather than going to 0.
+    - alert: AgentmanTargetDown
+      annotations:
+        description: Prometheus cannot scrape agentman's metrics listener (job agentman,
+          port 9420) or the target is missing. Plan-usage and approval alerts are blind.
+        summary: agentman metrics target down or absent
+      expr: |
+        up{job="agentman", namespace="agentman"} == 0
+        or absent(up{job="agentman", namespace="agentman"})
+      for: 5m
+      labels:
+        component: agentman
+        severity: warning
+    # Info only: app-only sessions don't refresh usage until a CLI status line
+    # renders, so a stale snapshot is expected and should not notify anyone.
+    - alert: AgentmanUsageSnapshotStale
+      annotations:
+        description: The latest Claude plan-usage snapshot is {{ $value | humanizeDuration }}
+          old (threshold 6h). Usage gauges and usage alerts are not current.
+        summary: agentman usage snapshot older than 6h
+      expr: agentman_usage_snapshot_age_seconds > 6 * 3600
+      for: 15m
+      labels:
+        component: agentman
+        severity: info

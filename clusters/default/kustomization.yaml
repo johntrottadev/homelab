@@ -170,6 +170,9 @@ resources:
   - agentman/deployment.yaml
   - agentman/service.yaml
   - agentman/ingressroute.yaml
+  # Phase 3 (2026-12-28): scrape of the metrics-only port 9420 (no credential;
+  # only Prometheus pods admitted, see network-policies/agentman.yaml).
+  - agentman/servicemonitor.yaml
 
   # homarr removed 2026-07-12 — consolidated dashboards onto Dashy (two dashboards).
   # Namespace "homarr" + leftover sh.helm.release.v1.homarr.* secrets pruned by Flux;
@@ -441,6 +444,8 @@ resources:
   # Added 2026-05-15 via bastion quick-260515-blr.
   - monitoring/dashboards/grafana-dashboard-macos.yaml
   - monitoring/dashboards/grafana-dashboard-bastion.yaml
+  # agentman (phase 3, 2026-12-28): plan usage, sessions, tokens, approvals.
+  - monitoring/dashboards/grafana-dashboard-agentman.yaml
 
   # Phase 10 wave 10-03 — adopt homelab-alerts PrometheusRule under Flux via SSA.
   # Byte-faithful capture; preserves both `app: kube-prometheus-stack` and
@@ -450,6 +455,8 @@ resources:
   # public mirror — that file is preserved in wave 10-05 deletion sweep so the
   # links stay valid (GOC-03).
   - monitoring/rules/homelab-alerts.yaml
+  # agentman (phase 3, 2026-12-28): Claude plan usage, pending approvals, target down.
+  - monitoring/rules/agentman-alerts.yaml
 
   # Phase 10 wave 10-04 — adopt 3 Velero Schedule CRs under Flux via SSA.
   # Byte-faithful captures with two post-capture injections per Schedule:

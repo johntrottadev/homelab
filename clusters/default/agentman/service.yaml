@@ -14,3 +14,9 @@ spec:
       port: 80
       targetPort: http
       protocol: TCP
+    # Metrics-only listener (no auth). Reachable only by Prometheus pods, see
+    # network-policies/agentman.yaml; not routed by the IngressRoute.
+    - name: metrics
+      port: 9420
+      targetPort: metrics
+      protocol: TCP

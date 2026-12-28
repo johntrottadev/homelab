@@ -1,0 +1,22 @@
+# Phase 3 (2026-12-28): scrape agentman's metrics-only listener (port 9420).
+# No credentials: that listener serves only GET /metrics and the NetworkPolicy
+# admits only the Prometheus pods to it. The ingest bearer is deliberately NOT
+# used here: it is a write credential (events, approval pushes).
+# `release: prometheus` is the kube-prometheus-stack serviceMonitorSelector match.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: agentman
+  namespace: agentman
+  labels:
+    app: agentman
+    release: prometheus
+spec:
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+  selector:
+    matchLabels:
+      app: agentman

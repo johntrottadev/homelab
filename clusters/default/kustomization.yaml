@@ -498,6 +498,8 @@ resources:
   - kyverno-policies/grafana-dashboard-cm.yaml
   # Keep Deployment/StatefulSet pods off __PVE-NODE-3__ (no auto power-on). quick-261126-t07.
   - kyverno-policies/clusterpolicy-avoid-__PVE-NODE-3__.yaml
+  # Keep k3s local-path StorageClass non-default (longhorn-ssd is the sole default). quick-261229-let.
+  - kyverno-policies/clusterpolicy-local-path-not-default.yaml
 
   # vs.yaml superseded by vscode/ subdir below (Phase 999.2 plan-02)
 

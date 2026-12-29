@@ -147,7 +147,9 @@ Local times are EDT; subtract an hour in winter (EST), because the cron schedule
 | `storage-apps` | nfs.csi.k8s.io (dynamic) | Retain | RWX bulk app data on Synology NFS |
 | `storage-dbs` | nfs.csi.k8s.io (dynamic) | Retain | Legacy DB volumes on NFS (DBs now prefer `longhorn-ssd`) |
 | `monitoring` | nfs.csi.k8s.io | Retain | Legacy NFS (prometheus/loki moved to `longhorn-ssd`) |
-| `local-path` | rancher.io/local-path | Delete | Ephemeral node-local |
+| `local-path` | rancher.io/local-path | Delete | Ephemeral node-local; explicit use only (not default) |
+
+`longhorn-ssd` is the sole default StorageClass; k3s re-asserts `local-path` as default on restart, so the Kyverno policy `local-path-not-default` forces its default annotation to `"false"` at admission.
 
 The blue/green rebuild moved the primary tier to **Longhorn** (replica-3 across the three workers, RWO); bulk RWX data stays on Synology NFS. The movies library now lives on TrueNAS static NFS (mounted read-only by jellyfin), while paperless archival remains on Synology static NFS deliberately. Velero's Kopia uploader works on any PVC type (Longhorn or NFS), so it snapshots everything regardless of provisioner — unlike Kasten, which couldn't handle the old static NFS PVs.
 

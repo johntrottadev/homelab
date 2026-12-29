@@ -1,0 +1,58 @@
+# quick-261229-let: keep the k3s local-path StorageClass non-default.
+#
+# WHY
+# ---
+# k3s ships local-path (rancher.io/local-path, reclaim Delete) as the default StorageClass and
+# re-applies its local-storage addon manifest on every server restart, so a one-off
+# `kubectl patch` of the annotation reverts. With longhorn-ssd also marked default, the cluster
+# has two defaults: a PVC that omits storageClassName is ambiguous and can land on node-local
+# Delete storage. longhorn-ssd (Retain, replica-3) is meant to be the sole default.
+#
+# WHAT IT DOES
+# ------------
+# On admission (CREATE/UPDATE) of the StorageClass named `local-path`, sets
+#   metadata.annotations["storageclass.kubernetes.io/is-default-class"] = "false"
+# The class stays available for PVCs that name it explicitly.
+#
+# NOT AFFECTED
+# ------------
+# - Every other StorageClass (matched by name, local-path only).
+# - PVCs that already exist (their class is fixed at creation).
+#
+# SAFETY
+# ------
+# failurePolicy: Ignore. If Kyverno is down, the k3s addon apply still succeeds; local-path is
+# just default again until its next admission. No mutateExisting: the admission path catches
+# k3s re-applying the addon.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: local-path-not-default
+  annotations:
+    policies.kyverno.io/title: Keep local-path StorageClass non-default
+    policies.kyverno.io/category: Storage
+    policies.kyverno.io/subject: StorageClass
+    policies.kyverno.io/description: >-
+      k3s re-asserts local-path as the default StorageClass on server restart. This policy forces
+      its storageclass.kubernetes.io/is-default-class annotation to "false" at admission so
+      longhorn-ssd stays the sole default.
+spec:
+  failurePolicy: Ignore
+  background: false
+  rules:
+    - name: set-local-path-not-default
+      match:
+        any:
+          - resources:
+              kinds:
+                - StorageClass
+              names:
+                - local-path
+              operations:
+                - CREATE
+                - UPDATE
+      mutate:
+        patchStrategicMerge:
+          metadata:
+            annotations:
+              storageclass.kubernetes.io/is-default-class: "false"

@@ -17,6 +17,9 @@ They are now version-controlled here and pushed into the running container by
       lab_noise_rules.xml        noise suppression for this estate
       k3s_audit_rules.xml        k3s audit-log rules
       sanitize_heartbeat_rules.xml
+      ssh_hostkey_rules.xml      SSH host-key mismatch (100400-100402)
+      wazuh_selfmon_rules.xml    integratord errors (100410-100411); needs the
+                                 ossec.log <localfile> noted in the file
     integrations/              -> /var/ossec/integrations/   (NOT synced by sync-rules.sh;
       custom-discord(.py)        docker cp by hand, no restart needed)
     active-response/           -> /var/ossec/active-response/bin/
@@ -25,6 +28,10 @@ They are now version-controlled here and pushed into the running container by
       pa-ca.pem                  PUBLIC PA mgmt cert pinned by pa-*.py
 
 ## What is deliberately NOT here
+
+- **ossec.conf local additions (live only):** a second `<ossec_config>` block at the
+  end with a `<localfile>` for `/var/ossec/logs/ossec.log` (added 2027-01-02,
+  backup `ossec.conf.bak-20270102-selfmon`). Re-add it if ossec.conf is rebuilt.
 
 - `/var/ossec/etc/ossec.conf` — carries local tuning; sync it deliberately, not
   as a side effect of a rules push.

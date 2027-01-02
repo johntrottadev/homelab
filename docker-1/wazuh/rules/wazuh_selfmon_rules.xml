@@ -1,0 +1,36 @@
+<!--
+  Wazuh self-monitoring (2027-01-02).
+
+  The custom-discord integration failed every send from 2026-11-13 to 2027-01-02
+  (CERTIFICATE_VERIFY_FAILED) and nothing noticed; an earlier integratord outage
+  ran 86 days. These rules read the manager's own /var/ossec/logs/ossec.log,
+  which needs this <localfile> in ossec.conf (not in git, see README):
+
+    <ossec_config>
+      <localfile>
+        <log_format>syslog</log_format>
+        <location>/var/ossec/logs/ossec.log</location>
+      </localfile>
+    </ossec_config>
+
+  - 100410: any integratord ERROR line. Level 3, searchable, no page.
+  - 100411: 3+ of them in 10 min. Level 12, so Pushover gets it. ignore=3600
+    caps it at one page an hour, which also stops a loop if the failing
+    integration is Pushover itself (then nothing pages; the Prometheus side
+    is the backstop).
+-->
+<group name="local,wazuh_selfmon,">
+
+  <rule id="100410" level="3">
+    <match>wazuh-integratord: ERROR</match>
+    <description>Wazuh integratord error (an alert integration failed to send).</description>
+    <group>wazuh_integratord_error,</group>
+  </rule>
+
+  <rule id="100411" level="12" frequency="3" timeframe="600" ignore="3600">
+    <if_matched_sid>100410</if_matched_sid>
+    <description>Wazuh alert integration is failing repeatedly (Discord or Pushover sends not delivered).</description>
+    <group>wazuh_integratord_error,</group>
+  </rule>
+
+</group>

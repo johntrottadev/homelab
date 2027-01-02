@@ -1,0 +1,42 @@
+<!--
+  SSH host-key mismatch, named as what it is (2027-01-01).
+
+  Incident: docs/operator/incidents/2027-01-01-isp-outage-github-hostkey.md
+  During the ISP outage, github.com fell back to github.com.__BASE-DOMAIN__, hit the
+  *.__BASE-DOMAIN__ wildcard and landed on k3s-wkr-2's sshd. bastion's ssh refused
+  the wrong key and printed its warning banner to the journal. Stock rule 40106
+  ("Buffer overflow attempt (probably on yppasswd)", level 12) matches any 25
+  '@' in a row, so the banner lines paged Pushover as a buffer overflow.
+
+  - 100400: the "REMOTE HOST IDENTIFICATION HAS CHANGED" line. Level 12 so it
+    still reaches Pushover (integration threshold is 12): a changed host key is
+    a real MITM / misroute signal.
+  - 100401: "Host key verification failed." alone (also printed for unknown
+    hosts in BatchMode). Level 5, kept for search, no page.
+  - 100402: silences 40106 only when the whole message is '@' characters, which
+    is the SSH banner. Any other line with a long '@' run still fires 40106.
+-->
+<group name="local,ssh,ssh_hostkey,">
+
+  <rule id="100400" level="12">
+    <match>REMOTE HOST IDENTIFICATION HAS CHANGED</match>
+    <description>SSH host key mismatch (possible MITM or DNS misroute).</description>
+    <mitre>
+      <id>T1557</id>
+    </mitre>
+    <group>ssh_hostkey_mismatch,</group>
+  </rule>
+
+  <rule id="100401" level="5">
+    <match>Host key verification failed.</match>
+    <description>SSH client refused a host key.</description>
+    <group>ssh_hostkey_mismatch,</group>
+  </rule>
+
+  <rule id="100402" level="0">
+    <if_sid>40106</if_sid>
+    <regex type="pcre2">^\s*@{25,}\s*$</regex>
+    <description>SSH warning banner line, not a buffer overflow (see rule 100400).</description>
+  </rule>
+
+</group>

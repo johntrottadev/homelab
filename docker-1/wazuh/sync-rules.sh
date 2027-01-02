@@ -37,9 +37,9 @@ done
 # Validate BEFORE restarting: a malformed rule file stops the manager from
 # starting at all, and a stopped manager means no detection on 22 agents.
 echo "--- validating config ---"
-if ! docker exec "$MANAGER" /var/ossec/bin/wazuh-logtest -t >/dev/null 2>&1; then
-  echo "  WARNING: wazuh-logtest reported a problem. NOT restarting."
-  echo "  Inspect with: docker exec $MANAGER /var/ossec/bin/wazuh-logtest -t"
+if ! docker exec "$MANAGER" /var/ossec/bin/wazuh-analysisd -t >/dev/null 2>&1; then
+  echo "  WARNING: wazuh-analysisd -t reported a problem. NOT restarting."
+  echo "  Inspect with: docker exec $MANAGER /var/ossec/bin/wazuh-analysisd -t"
   exit 1
 fi
 echo "  config OK"

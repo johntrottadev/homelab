@@ -764,6 +764,29 @@ spec:
             target_label: instance
           - target_label: __address__
             replacement: blackbox-exporter:9115
+        # blackbox-dns-guard (2027-01-01): each Pi-hole must answer NXDOMAIN for
+        # github.com.__BASE-DOMAIN__. Proves the guard file 03-jt-lab-guard.conf is loaded.
+        # Without it a failed github.com lookup falls back to the *.__BASE-DOMAIN__ wildcard
+        # and lands on Traefik's VIP (incident 2027-01-01). Module dns_guard_nxdomain
+        # lives in the kubectl-managed blackbox-exporter-config ConfigMap.
+        # Alert: PiholeDnsGuardMissing.
+        - job_name: blackbox-dns-guard
+          metrics_path: /probe
+          params:
+            module: [dns_guard_nxdomain]
+          static_configs:
+          - targets:
+            - __PIHOLE1-IP__
+            - __PIHOLE2-IP__
+            labels:
+              target_kind: dns_guard
+          relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__param_target]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter:9115
         # blackbox-ingress (2026-11-26): real *.__BASE-DOMAIN__ URLs through Traefik and its
         # full middleware chain (CrowdSec bouncer + Authentik forward-auth). Redirects are
         # followed, so an Authentik login page counts as up; a 403/5xx on the first hop fails.

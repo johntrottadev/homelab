@@ -824,6 +824,22 @@ spec:
       labels:
         component: ingress
         severity: critical
+    # 2027-01-01: the *.__BASE-DOMAIN__ wildcard answered github.com.__BASE-DOMAIN__ during an ISP
+    # outage, so SSH to GitHub reached a cluster node. The guard file makes such names
+    # NXDOMAIN; this fires if a Pi-hole stops returning NXDOMAIN (file lost, not loaded,
+    # or overwritten by the pihole1 -> pihole2 sync).
+    - alert: PiholeDnsGuardMissing
+      annotations:
+        description: 'Pi-hole {{ $labels.instance }} no longer answers NXDOMAIN for
+          github.com.__BASE-DOMAIN__. Check /etc/dnsmasq.d/03-jt-lab-guard.conf on pihole1
+          (it syncs to pihole2), then systemctl restart pihole-FTL. Repo copy:
+          pihole/dnsmasq.d/03-jt-lab-guard.conf.'
+        summary: Pi-hole DNS guard file is not in effect
+      expr: probe_success{job="blackbox-dns-guard"} == 0
+      for: 15m
+      labels:
+        component: dns
+        severity: warning
   - interval: 1m
     name: homelab.k8s.rules
     rules:

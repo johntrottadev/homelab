@@ -17,6 +17,8 @@ They are now version-controlled here and pushed into the running container by
       lab_noise_rules.xml        noise suppression for this estate
       k3s_audit_rules.xml        k3s audit-log rules
       sanitize_heartbeat_rules.xml
+    integrations/              -> /var/ossec/integrations/   (NOT synced by sync-rules.sh;
+      custom-discord(.py)        docker cp by hand, no restart needed)
     active-response/           -> /var/ossec/active-response/bin/
       pa-block.py                tags an EXTERNAL srcip `wazuh-blocked` on the PA
                                  via User-ID API; 3600s auto-expiry

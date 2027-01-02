@@ -1,0 +1,3 @@
+#!/bin/sh
+PY=/var/ossec/framework/python/bin/python3; [ -x "$PY" ] || PY=python3
+exec "$PY" "$(dirname "$0")/custom-discord.py" "$@"
